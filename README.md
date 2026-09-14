@@ -14,6 +14,6 @@ El sistema deberá utilizar un algoritmo que permita procesar las transacciones 
 
 **Algoritmo**
 
-El algoritmo (pseudocódigo) del programa se encuentra en el archivo algoritmo.md de este mismo repositorio. La implementación en Python está en Finanzas_personales.py.
+El algoritmo (pseudocódigo) del programa se encuentra en el archivo Fundamentos de programación (1).pdf de este mismo repositorio. La implementación en Python está en Finanzas_personales.py.
 
 Gracias por visitar.
