@@ -3,23 +3,34 @@
 Registra transacciones de tipo ingreso o egreso, las clasifica por
 categoria, permite consultarlas, buscarlas y eliminarlas, y calcula
 el balance financiero del periodo registrado.
+Las transacciones se guardan en un archivo de texto para no perderlas
+al cerrar el programa, y el resumen se puede exportar a un reporte."""
 
-CATEGORIAS = ["Salario", "Comida", "Transporte", "Vivienda",
+import os
+
+# Lista con las categorias en las que se puede clasificar cada movimiento
+
+categorias = ["Salario", "Comida", "Transporte", "Hogar",
               "Entretenimiento", "Salud", "Educacion", "Otros"]
 
 # Indices de las columnas de cada fila de la matriz de transacciones
-COL_TIPO = 0
-COL_MONTO = 1
-COL_CATEGORIA = 2
-COL_DESCRIPCION = 3
+colum_tipo = 0
+colum_monto = 1
+colum_categoria = 2
+colum_descripcion = 3
 
-LIMITE_GASTO_EXCESIVO = 0.8   # 80 % de los ingresos
-ANCHO_BARRA = 30              # caracteres maximos de una barra del grafico
+# Valores fijos que usa el programa para las alertas y el grafico
+
+limite_gasto = 0.8   # 80 % de los ingresos
+ancho_barra = 30              # caracteres maximos de una barra del grafico
+
+# Archivos que usa el programa
+archivo_datos = "transacciones.txt"      # aqui se guardan las transacciones
+archivo_reporte = "reporte_financiero.txt"  # aqui se exporta el resumen
+separador = ";"                           # separa los campos de cada linea
 
 
-# ---------------------------------------------------------------------------
 # Validaciones
-# ---------------------------------------------------------------------------
 
 def es_opcion_valida(tipo_movimiento):
     """Devuelve True si la opcion es 1 (ingreso) o 2 (egreso)."""
@@ -33,17 +44,16 @@ def es_monto_valido(monto):
 
 def es_categoria_valida(indice):
     """Devuelve True si el indice corresponde a una categoria existente."""
-    return 1 <= indice <= len(CATEGORIAS)
+    return 1 <= indice <= len(categorias)
 
 
-# ---------------------------------------------------------------------------
 # Lectura segura de datos (strings -> numeros)
-# ---------------------------------------------------------------------------
 
 def leer_entero(mensaje):
     """Pide un entero y lo vuelve a pedir mientras el texto no sea numerico."""
     texto = input(mensaje).strip()
     while not texto.isdigit():
+        # isdigit() revisa que el texto solo tenga numeros; si no, se vuelve a pedir
         print("Debe escribir un numero entero. Intente de nuevo.")
         texto = input(mensaje).strip()
     return int(texto)
@@ -53,15 +63,13 @@ def leer_decimal(mensaje):
     """Pide un numero decimal; acepta coma o punto como separador."""
     while True:
         texto = input(mensaje).strip().replace(",", ".")
+        # Si float() falla, se muestra un aviso en lugar de que el programa falle
         try:
             return float(texto)
         except ValueError:
             print("Debe escribir un numero valido (ej. 150.50).")
 
-
-# ---------------------------------------------------------------------------
 # Calculos financieros
-# ---------------------------------------------------------------------------
 
 def obtener_tipo_movimiento(tipo_movimiento):
     """Convierte el identificador (1 o 2) en el texto del tipo de movimiento."""
@@ -78,11 +86,11 @@ def calcular_totales(transacciones):
     num_ingresos = 0
     num_egresos = 0
     for fila in transacciones:
-        if fila[COL_TIPO] == "ingreso":
-            total_ingresos += fila[COL_MONTO]
+        if fila[colum_tipo] == "ingreso":
+            total_ingresos += fila[colum_monto]
             num_ingresos += 1
         else:
-            total_egresos += fila[COL_MONTO]
+            total_egresos += fila[colum_monto]
             num_egresos += 1
     return total_ingresos, total_egresos, num_ingresos, num_egresos
 
@@ -118,22 +126,22 @@ def hay_gasto_excesivo(total_ingresos, total_egresos):
     Sin ingresos, es excesivo siempre que haya egresos."""
     if not es_monto_valido(total_ingresos):
         return total_egresos > 0
-    return total_egresos > total_ingresos * LIMITE_GASTO_EXCESIVO
+    return total_egresos > total_ingresos * limite_gasto
 
 
 def construir_matriz_categorias(transacciones):
     """Crea una matriz de len(CATEGORIAS) x 3 donde cada fila es
     [total_ingresos, total_egresos, cantidad_de_movimientos]."""
     matriz = []
-    for _ in range(len(CATEGORIAS)):
+    for _ in range(len(categorias)):
         matriz.append([0.0, 0.0, 0])
 
     for fila in transacciones:
-        i = CATEGORIAS.index(fila[COL_CATEGORIA])
-        if fila[COL_TIPO] == "ingreso":
-            matriz[i][0] += fila[COL_MONTO]
+        i = categorias.index(fila[colum_categoria])
+        if fila[colum_tipo] == "ingreso":
+            matriz[i][0] += fila[colum_monto]
         else:
-            matriz[i][1] += fila[COL_MONTO]
+            matriz[i][1] += fila[colum_monto]
         matriz[i][2] += 1
     return matriz
 
@@ -142,15 +150,12 @@ def egresos_ordenados(transacciones):
     """Devuelve una lista con solo los egresos, del mas alto al mas bajo."""
     egresos = []
     for fila in transacciones:
-        if fila[COL_TIPO] == "egreso":
+        if fila[colum_tipo] == "egreso":
             egresos.append(fila)
-    egresos.sort(key=lambda f: f[COL_MONTO], reverse=True)
+    egresos.sort(key=lambda f: f[colum_monto], reverse=True)
     return egresos
 
-
-# ---------------------------------------------------------------------------
 # Entrada de datos del usuario
-# ---------------------------------------------------------------------------
 
 def pedir_monto():
     """Pide el monto y lo vuelve a pedir mientras no sea mayor que 0."""
@@ -175,13 +180,13 @@ def pedir_opcion():
 def pedir_categoria():
     """Muestra las categorias con un ciclo for y pide una valida."""
     print("Categorias disponibles:")
-    for i in range(len(CATEGORIAS)):
-        print(f"  {i + 1}. {CATEGORIAS[i]}")
+    for i in range(len(categorias)):
+        print(f"  {i + 1}. {categorias[i]}")
     indice = leer_entero("Elija la categoria: ")
     while not es_categoria_valida(indice):
-        print(f"Elija un numero entre 1 y {len(CATEGORIAS)}.")
+        print(f"Elija un numero entre 1 y {len(categorias)}.")
         indice = leer_entero("Elija la categoria: ")
-    return CATEGORIAS[indice - 1]
+    return categorias[indice - 1]
 
 
 def pedir_descripcion():
@@ -200,10 +205,7 @@ def pedir_si_no(mensaje):
         respuesta = input(mensaje).strip().lower()
     return respuesta != "no"
 
-
-# ---------------------------------------------------------------------------
 # Acciones del menu
-# ---------------------------------------------------------------------------
 
 def registrar_transaccion(transacciones):
     """Pide los datos y agrega una nueva fila a la matriz de transacciones."""
@@ -230,9 +232,9 @@ def mostrar_historial(transacciones):
     print("\n" + encabezado)
     print("-" * len(encabezado))
     for i, fila in enumerate(transacciones, start=1):
-        signo = "+" if fila[COL_TIPO] == "ingreso" else "-"
-        print(f"{i:>3} | {fila[COL_TIPO]:<8} | {signo}${fila[COL_MONTO]:>10,.2f} | "
-              f"{fila[COL_CATEGORIA]:<15} | {fila[COL_DESCRIPCION]}")
+        signo = "+" if fila[colum_tipo] == "ingreso" else "-"
+        print(f"{i:>3} | {fila[colum_tipo]:<8} | {signo}${fila[colum_monto]:>10,.2f} | "
+              f"{fila[colum_categoria]:<15} | {fila[colum_descripcion]}")
 
 
 def buscar_transacciones(transacciones):
@@ -240,7 +242,7 @@ def buscar_transacciones(transacciones):
     texto = input("Texto a buscar: ").strip().lower()
     encontradas = []
     for fila in transacciones:
-        if texto in fila[COL_DESCRIPCION].lower() or texto in fila[COL_CATEGORIA].lower():
+        if texto in fila[colum_descripcion].lower() or texto in fila[colum_categoria].lower():
             encontradas.append(fila)
 
     if len(encontradas) == 0:
@@ -264,7 +266,7 @@ def eliminar_transaccion(transacciones):
         print("Operacion cancelada.")
         return
     eliminada = transacciones.pop(numero - 1)
-    print(f"Se elimino: {eliminada[COL_TIPO]} de ${eliminada[COL_MONTO]:,.2f}.")
+    print(f"Se elimino: {eliminada[colum_tipo]} de ${eliminada[colum_monto]:,.2f}.")
 
 
 def mostrar_reporte_categorias(transacciones):
@@ -275,7 +277,7 @@ def mostrar_reporte_categorias(transacciones):
     print("-" * 52)
     for i in range(len(matriz)):
         if matriz[i][2] > 0:
-            print(f"{CATEGORIAS[i]:<15} | {matriz[i][0]:>12,.2f} | "
+            print(f"{categorias[i]:<15} | {matriz[i][0]:>12,.2f} | "
                   f"{matriz[i][1]:>12,.2f} | {matriz[i][2]}")
 
     # Grafico de barras con strings: "#" repetido segun el egreso
@@ -288,9 +290,9 @@ def mostrar_reporte_categorias(transacciones):
         print("\nGastos por categoria:")
         for i in range(len(matriz)):
             if matriz[i][1] > 0:
-                largo = int(matriz[i][1] / mayor_egreso * ANCHO_BARRA)
+                largo = int(matriz[i][1] / mayor_egreso * ancho_barra)
                 barra = "#" * max(largo, 1)
-                print(f"{CATEGORIAS[i]:<15} {barra} ${matriz[i][1]:,.2f}")
+                print(f"{categorias[i]:<15} {barra} ${matriz[i][1]:,.2f}")
 
 
 def mostrar_top_gastos(transacciones, cantidad=3):
@@ -302,8 +304,8 @@ def mostrar_top_gastos(transacciones, cantidad=3):
     print(f"\nTop {min(cantidad, len(egresos))} gastos mas altos:")
     for i in range(min(cantidad, len(egresos))):
         fila = egresos[i]
-        print(f"  {i + 1}. ${fila[COL_MONTO]:,.2f} - {fila[COL_CATEGORIA]} "
-              f"({fila[COL_DESCRIPCION]})")
+        print(f"  {i + 1}. ${fila[colum_monto]:,.2f} - {fila[colum_categoria]} "
+              f"({fila[colum_descripcion]})")
 
 
 def mostrar_resumen(transacciones):
@@ -331,11 +333,101 @@ def mostrar_resumen(transacciones):
     print("=" * 40)
 
 
-# ---------------------------------------------------------------------------
-# Programa principal
-# ---------------------------------------------------------------------------
+# Manejo de archivos
 
-OPCIONES_MENU = [
+def guardar_transacciones(transacciones):
+    """Escribe cada transaccion en una linea del archivo de datos,
+    con sus campos separados por ';' (ej. ingreso;5000.0;Salario;Quincena)."""
+    try:
+        with open(archivo_datos, "w", encoding="utf-8") as archivo:
+            for fila in transacciones:
+                # Se quita el separador de la descripcion para no romper la linea
+                descripcion = fila[colum_descripcion].replace(separador, ",")
+                linea = (f"{fila[colum_tipo]}{separador}{fila[colum_monto]}"
+                         f"{separador}{fila[colum_categoria]}{separador}{descripcion}\n")
+                archivo.write(linea)
+        print(f"Se guardaron {len(transacciones)} transaccion(es) en '{archivo_datos}'.")
+    except OSError:
+        print("Error: no se pudo guardar el archivo de datos.")
+
+
+def cargar_transacciones():
+    """Lee el archivo de datos y devuelve la matriz de transacciones.
+    Si el archivo no existe, devuelve una lista vacia.
+    Las lineas dañadas se ignoran y se avisa cuantas fueron."""
+    transacciones = []
+    if not os.path.exists(archivo_datos):
+        return transacciones
+
+    lineas_invalidas = 0
+    try:
+        with open(archivo_datos, "r", encoding="utf-8") as archivo:
+            for linea in archivo:
+                partes = linea.strip().split(separador)
+                if len(partes) != 4:
+                    lineas_invalidas += 1
+                    continue
+                tipo, monto_texto, categoria, descripcion = partes
+                try:
+                    monto = float(monto_texto)
+                except ValueError:
+                    lineas_invalidas += 1
+                    continue
+                if tipo not in ("ingreso", "egreso") or categoria not in categorias:
+                    lineas_invalidas += 1
+                    continue
+                transacciones.append([tipo, monto, categoria, descripcion])
+    except OSError:
+        print("Error: no se pudo leer el archivo de datos.")
+        return []
+
+    print(f"Se cargaron {len(transacciones)} transaccion(es) de '{archivo_datos}'.")
+    if lineas_invalidas > 0:
+        print(f"Aviso: se ignoraron {lineas_invalidas} linea(s) con formato incorrecto.")
+    return transacciones
+
+
+def exportar_reporte(transacciones):
+    """Crea un archivo de texto con el historial y el resumen financiero."""
+    total_ing, total_egr, num_ing, num_egr = calcular_totales(transacciones)
+    balance = calcular_balance(total_ing, total_egr)
+    porcentaje = porcentaje_ahorro(total_ing, total_egr)
+
+    lineas = []
+    lineas.append(" REPORTE FINANCIERO ".center(50, "="))
+    lineas.append("")
+    lineas.append("HISTORIAL DE TRANSACCIONES")
+    for i, fila in enumerate(transacciones, start=1):
+        signo = "+" if fila[colum_tipo] == "ingreso" else "-"
+        lineas.append(f"{i:>3}. {signo}${fila[colum_monto]:,.2f} | "
+                      f"{fila[colum_categoria]} | {fila[colum_descripcion]}")
+    if len(transacciones) == 0:
+        lineas.append("  (sin transacciones)")
+    lineas.append("")
+    lineas.append("RESUMEN")
+    lineas.append(f"Ingresos registrados: {num_ing}")
+    lineas.append(f"Egresos registrados:  {num_egr}")
+    lineas.append(f"Total de ingresos:    ${total_ing:,.2f}")
+    lineas.append(f"Total de egresos:     ${total_egr:,.2f}")
+    lineas.append(f"Balance:              ${balance:,.2f}")
+    lineas.append(f"Situacion financiera: {determinar_situacion(balance).upper()}")
+    if porcentaje == -1:
+        lineas.append("Porcentaje ahorrado:  sin ingresos")
+    else:
+        lineas.append(f"Porcentaje ahorrado:  {porcentaje:.1f}%")
+    lineas.append("=" * 50)
+
+    try:
+        with open(archivo_reporte, "w", encoding="utf-8") as archivo:
+            archivo.write("\n".join(lineas) + "\n")
+        print(f"Reporte exportado a '{archivo_reporte}'.")
+    except OSError:
+        print("Error: no se pudo crear el reporte.")
+
+
+# Programa principal
+
+op_menu = [
     "Registrar transacciones",
     "Ver historial",
     "Buscar transaccion",
@@ -343,23 +435,25 @@ OPCIONES_MENU = [
     "Reporte por categoria",
     "Top gastos",
     "Resumen financiero",
+    "Guardar transacciones",
+    "Exportar reporte a archivo",
     "Salir",
 ]
-
 
 def mostrar_menu():
     """Imprime el menu principal con un ciclo for."""
     print("\n" + " MENU PRINCIPAL ".center(40, "-"))
-    for i in range(len(OPCIONES_MENU)):
-        print(f"{i + 1}. {OPCIONES_MENU[i]}")
+    for i in range(len(op_menu)):
+        print(f"{i + 1}. {op_menu[i]}")
 
 
 def main():
     """Ejecuta el menu principal hasta que el usuario elija salir."""
-    transacciones = []   # matriz: cada fila = [tipo, monto, categoria, descripcion]
+    # matriz: cada fila = [tipo, monto, categoria, descripcion]
+    transacciones = cargar_transacciones()
     opcion = 0
 
-    while opcion != len(OPCIONES_MENU):
+    while opcion != len(op_menu):
         mostrar_menu()
         opcion = leer_entero("Elija una opcion: ")
 
@@ -377,8 +471,13 @@ def main():
             mostrar_top_gastos(transacciones)
         elif opcion == 7:
             mostrar_resumen(transacciones)
-        elif opcion == len(OPCIONES_MENU):
+        elif opcion == 8:
+            guardar_transacciones(transacciones)
+        elif opcion == 9:
+            exportar_reporte(transacciones)
+        elif opcion == len(op_menu):
             mostrar_resumen(transacciones)
+            guardar_transacciones(transacciones)   # se guarda al salir
             print("Gracias por usar el programa. Hasta luego!")
         else:
             print("Opcion no valida.")
